@@ -13,7 +13,9 @@ group = "com.cppcxy"
 
 // 版本配置
 object Versions {
+    // Downloaded fallback binaries; only macOS arm64 is rebuilt locally.
     const val emmyluaAnalyzer = "0.25.1"
+    const val patchedAnalyzer = "0.30.0"
     const val emmyDebugger = "1.9.2"
     const val jvm = "17"
     const val ideaSDK = "2026.2"
@@ -38,13 +40,15 @@ private val buildDataList = listOf(
 private val buildVersion = System.getProperty("IDEA_VER") ?: buildDataList.first().ideaSDKShortVersion
 private val buildVersionData = buildDataList.find { it.ideaSDKShortVersion == buildVersion }
     ?: error("Unsupported IDEA version: $buildVersion")
-private val runnerNumber = System.getenv("RUNNER_NUMBER") ?: "Dev"
+private val runnerNumber = System.getenv("RUNNER_NUMBER") ?: "185"
 
-version = "${Versions.emmyluaAnalyzer}.${runnerNumber}-IDEA${buildVersion}"
+val localAnalyzerPath = providers.gradleProperty("localAnalyzerPath").orNull
+val analyzerVersion = if (localAnalyzerPath == null) Versions.emmyluaAnalyzer else Versions.patchedAnalyzer
+version = "${analyzerVersion}-${runnerNumber}"
 
 // 下载URL配置
 object DownloadUrls {
-    private const val emmyluaAnalyzerProjectUrl = "https://github.com/CppCXY/emmylua-analyzer-rust"
+    private const val emmyluaAnalyzerProjectUrl = "https://github.com/EmmyLuaLs/emmylua-analyzer-rust"
     private const val emmyDebuggerProjectUrl = "https://github.com/EmmyLua/EmmyLuaDebugger"
 
     // GitHub 镜像配置
@@ -73,13 +77,15 @@ object DownloadUrls {
 
 // ============= 任务配置 =============
 
+val analyzerDownloadDir = "temp/analyzer/${Versions.emmyluaAnalyzer}"
+
 // 下载Emmy Lua分析器
 val downloadEmmyLuaAnalyzer by tasks.registering(Download::class) {
     group = "build setup"
     description = "Download Emmy Lua Analyzer for all platforms"
 
     src(DownloadUrls.emmyluaAnalyzer)
-    dest("temp/analyzer")
+    dest(analyzerDownloadDir)
     overwrite(false)
 }
 
@@ -102,16 +108,16 @@ val extractDependencies by tasks.registering(Copy::class) {
     duplicatesStrategy = DuplicatesStrategy.WARN
 
     // 解压语言服务器
-    from(zipTree("temp/analyzer/emmylua_ls-win32-x64.zip")) {
+    from(zipTree("$analyzerDownloadDir/emmylua_ls-win32-x64.zip")) {
         into("server/win32-x64")
     }
-    from(tarTree("temp/analyzer/emmylua_ls-linux-x64.tar.gz")) {
+    from(tarTree("$analyzerDownloadDir/emmylua_ls-linux-x64.tar.gz")) {
         into("server/linux-x64")
     }
-    from(tarTree("temp/analyzer/emmylua_ls-darwin-arm64.tar.gz")) {
+    from(tarTree("$analyzerDownloadDir/emmylua_ls-darwin-arm64.tar.gz")) {
         into("server/darwin-arm64")
     }
-    from(tarTree("temp/analyzer/emmylua_ls-darwin-x64.tar.gz")) {
+    from(tarTree("$analyzerDownloadDir/emmylua_ls-darwin-x64.tar.gz")) {
         into("server/darwin-x64")
     }
 
@@ -145,7 +151,13 @@ val installDependencies by tasks.registering(Copy::class) {
 
     // 复制语言服务器
     from("temp/extracted/server") {
+        if (localAnalyzerPath != null) exclude("darwin-arm64/emmylua_ls")
         into("server")
+    }
+    if (localAnalyzerPath != null) {
+        require(file(localAnalyzerPath).isFile) { "Build the local analyzer before packaging" }
+        from(localAnalyzerPath) { into("server/darwin-arm64"); rename { "emmylua_ls" } }
+        from("analyzer.lock") { into("server/darwin-arm64") }
     }
 
     // 复制调试器核心文件
@@ -197,9 +209,20 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     intellijPlatform {
         testFramework(TestFrameworkType.Platform)
-        intellijIdeaUltimate(Versions.ideaSDK)
+        val localPlatformPath = providers.gradleProperty("localPlatformPath").orNull
+        if (localPlatformPath != null) {
+            local(localPlatformPath)
+        } else {
+            intellijIdeaUltimate(Versions.ideaSDK)
+        }
+
         bundledPlugins("com.intellij.java", "org.jetbrains.kotlin")
-        plugins("com.redhat.devtools.lsp4ij:0.19.0")
+        val localLsp4ijPath = providers.gradleProperty("localLsp4ijPath").orNull
+        if (localLsp4ijPath != null) {
+            localPlugin(localLsp4ijPath)
+        } else {
+            plugins("com.redhat.devtools.lsp4ij:0.19.0")
+        }
     }
 }
 
@@ -263,6 +286,10 @@ tasks {
 
     buildPlugin {
         dependsOn(installDependencies)
+        // Archive tasks default to 0644; the server must remain executable after installation.
+        filesMatching("**/server/**/emmylua_ls") {
+            permissions { unix("0755") }
+        }
     }
 
     // 准备沙盒环境
@@ -274,6 +301,7 @@ tasks {
 
         from("src/main/resources/server") {
             into("$pluginDir/server")
+            filesMatching("**/emmylua_ls") { permissions { unix("0755") } }
         }
 
         from("src/main/resources/debugger") {
