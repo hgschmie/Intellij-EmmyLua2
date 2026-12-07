@@ -1,3 +1,10 @@
+# Build 221 — December analyzer refresh
+
+The macOS arm64 package bundles analyzer `9d887aa8859887658e8574f4143f9c9310825353`
+on upstream main `2d2374fac`. It preserves nil on unguarded dictionary reads,
+keeps loop guards until a reachable write invalidates them, and infers integer
+arithmetic through nested documented unions.
+
 # Build 220 — analyzer fixes for LogisticTrainNetwork
 
 The macOS arm64 analyzer is pinned to `7512c454f0eefc868a7fbb8a9e83e1e9fdc1646c`.
