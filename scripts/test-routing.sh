@@ -14,4 +14,4 @@ mkdir -p "$TMPDIR" "$WORKSPACE/dev/build-home"
 cd "$PLUGIN_ROOT"
 bash gradlew --no-daemon --no-configuration-cache -I scripts/routing-test.init.gradle \
   "-PlocalPlatformPath=${FMTK_IDEA_PATH:-/Users/henning/Applications/IntelliJ IDEA.app}" \
-  "-PlocalLsp4ijPath=$WORKSPACE/dev/plugins/lsp4ij" test
+  "-PlocalLsp4ijPath=$WORKSPACE/dev/plugins/lsp4ij" test "$@"
