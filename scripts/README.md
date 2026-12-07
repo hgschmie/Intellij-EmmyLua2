@@ -12,6 +12,10 @@ It verifies the plugin version, embedded pin, and native server hash, then
 replaces the generated verification copy at
 `build/prepared/IntelliJ-EmmyLua2` in this repository.
 Build and routing-test logs are written automatically to `build/logs/`.
+To include the native restart check, run
+`bash scripts/test-routing.sh -PruntimeProbeBinary=/absolute/path/to/emmylua_ls --rerun`.
+It records the test project's original and replacement PIDs in
+`build/reports/runtime-probe/runtime-pids.txt` after verifying that both processes exit.
 The isolated build home and temporary files are in `<workspace>/dev/build-home`
 and `<workspace>/dev/tmp`; analyzer outputs remain in its own `target/` directory.
 
