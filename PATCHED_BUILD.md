@@ -1,3 +1,10 @@
+# Build 222 — guarded numeric loops and local alias hints
+
+The macOS arm64 analyzer is pinned to `310340dddb11d0b75b4129a3b8de4fb7e7a65277`.
+It preserves a guarded accumulator when every loop update returns a compatible
+number. The preferred-local-alias hint now requires a visible local that keeps
+its original value. These changes resolve the two speed diagnostics in Electric Locomotives.
+
 # Build 221 — December analyzer refresh
 
 The macOS arm64 package bundles analyzer `9d887aa8859887658e8574f4143f9c9310825353`
