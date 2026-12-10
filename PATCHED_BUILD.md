@@ -1,3 +1,9 @@
+# Build 223 — Electric Locomotives diagnostics
+
+The macOS arm64 package bundles analyzer `4917ce6c760a609241131de0a498289f7f75d7ba`.
+Guarded cache returns and technology prerequisite updates now retain their inferred types.
+Nested calls pass each return value to its corresponding argument. An unchecked first result from `string.find` now produces a precise nullable-index warning.
+
 # Build 222 — guarded numeric loops and local alias hints
 
 The macOS arm64 analyzer is pinned to `310340dddb11d0b75b4129a3b8de4fb7e7a65277`.
