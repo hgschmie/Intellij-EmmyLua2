@@ -42,7 +42,6 @@ import javax.swing.text.PlainDocument;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 public class EmmyDebugSettingsPanel extends SettingsEditor<EmmyDebugConfiguration> implements DocumentListener {
     private JComboBox<EmmyDebugTransportType> typeCombox;
@@ -286,16 +285,12 @@ public class EmmyDebugSettingsPanel extends SettingsEditor<EmmyDebugConfiguratio
                     .append("/")
                     .append(arch.getDesc())
                     .append("/?.dll'\n");
-        } else if (SystemInfoRt.isMac) {
-            sb.append("package.cpath = package.cpath .. ';")
-                    .append(getDebuggerFolder())
-                    .append("/")
-                    .append(Objects.equals(System.getProperty("os.arch"), "arm64") ? "arm64" : "x64")
-                    .append("/?.dylib'\n");
         } else {
             sb.append("package.cpath = package.cpath .. ';")
                     .append(getDebuggerFolder())
-                    .append("/?.so'\n");
+                    .append("/")
+                    .append(LuaFileUtil.bundledUnixArch(System.getProperty("os.arch")))
+                    .append(SystemInfoRt.isMac ? "/?.dylib'\n" : "/?.so'\n");
         }
         sb.append("local dbg = require('emmy_core')\n");
         EmmyDebugTransportType type = getType();

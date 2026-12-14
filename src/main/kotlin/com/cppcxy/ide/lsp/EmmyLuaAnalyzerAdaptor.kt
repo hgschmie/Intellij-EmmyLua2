@@ -11,13 +11,9 @@ object EmmyLuaAnalyzerAdaptor {
             return if (SystemInfoRt.isWindows) {
                 "win32-x64/emmylua_ls.exe"
             } else if (SystemInfoRt.isMac) {
-                if (System.getProperty("os.arch") in setOf("aarch64", "arm64")) {
-                    "darwin-arm64/emmylua_ls"
-                } else {
-                    "darwin-x64/emmylua_ls"
-                }
+                "darwin-${LuaFileUtil.bundledUnixArch(System.getProperty("os.arch"))}/emmylua_ls"
             } else {
-                "linux-x64/emmylua_ls"
+                "linux-${LuaFileUtil.bundledUnixArch(System.getProperty("os.arch"))}/emmylua_ls"
             }
         }
 

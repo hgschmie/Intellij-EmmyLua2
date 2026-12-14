@@ -62,6 +62,7 @@ object DownloadUrls {
     val emmyluaAnalyzer = arrayOf(
         "$emmyluaAnalyzerProjectUrl/releases/download/${Versions.emmyluaAnalyzer}/emmylua_ls-win32-x64.zip",
         "$emmyluaAnalyzerProjectUrl/releases/download/${Versions.emmyluaAnalyzer}/emmylua_ls-linux-x64.tar.gz",
+        "$emmyluaAnalyzerProjectUrl/releases/download/${Versions.emmyluaAnalyzer}/emmylua_ls-linux-aarch64-glibc.2.17.tar.gz",
         "$emmyluaAnalyzerProjectUrl/releases/download/${Versions.emmyluaAnalyzer}/emmylua_ls-darwin-arm64.tar.gz",
         "$emmyluaAnalyzerProjectUrl/releases/download/${Versions.emmyluaAnalyzer}/emmylua_ls-darwin-x64.tar.gz"
     ).map { applyMirror(it) }.toTypedArray()
@@ -114,6 +115,9 @@ val extractDependencies by tasks.registering(Copy::class) {
     from(tarTree("$analyzerDownloadDir/emmylua_ls-linux-x64.tar.gz")) {
         into("server/linux-x64")
     }
+    from(tarTree("$analyzerDownloadDir/emmylua_ls-linux-aarch64-glibc.2.17.tar.gz")) {
+        into("server/linux-arm64")
+    }
     from(tarTree("$analyzerDownloadDir/emmylua_ls-darwin-arm64.tar.gz")) {
         into("server/darwin-arm64")
     }
@@ -164,7 +168,10 @@ val installDependencies by tasks.registering(Copy::class) {
     listOf(
         Triple("temp/extracted/debugger/windows/x64", "emmy_core.dll",  "debugger/emmy/windows/x64"),
         Triple("temp/extracted/debugger/windows/x86", "emmy_core.dll",  "debugger/emmy/windows/x86"),
+        // Keep the original x64 path for debugger snippets saved by earlier versions.
         Triple("temp/extracted/debugger/linux",        "emmy_core.so",   "debugger/emmy/linux"),
+        Triple("temp/extracted/debugger/linux",        "emmy_core.so",   "debugger/emmy/linux/x64"),
+        Triple("native/linux-arm64", "emmy_core.so", "debugger/emmy/linux/arm64"),
         Triple("temp/extracted/debugger/mac/x64",      "emmy_core.dylib","debugger/emmy/mac/x64"),
         Triple("temp/extracted/debugger/mac/arm64",    "emmy_core.dylib","debugger/emmy/mac/arm64"),
         // Attach / Launch debugger tools (Windows only)
