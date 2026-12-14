@@ -43,6 +43,7 @@ private val buildVersionData = buildDataList.find { it.ideaSDKShortVersion == bu
 private val runnerNumber = System.getenv("RUNNER_NUMBER") ?: "185"
 
 val localAnalyzerPath = providers.gradleProperty("localAnalyzerPath").orNull
+val linuxAnalyzerDir = providers.gradleProperty("linuxAnalyzerDir").orNull?.let { file(it) }
 val analyzerVersion = if (localAnalyzerPath == null) Versions.emmyluaAnalyzer else Versions.patchedAnalyzer
 version = "${analyzerVersion}-${runnerNumber}"
 
@@ -307,8 +308,24 @@ tasks {
         val pluginDir = intellijPlatform.projectName.get()
 
         from("src/main/resources/server") {
+            if (linuxAnalyzerDir != null) exclude("linux-x64/emmylua_ls", "linux-arm64/emmylua_ls")
             into("$pluginDir/server")
             filesMatching("**/emmylua_ls") { permissions { unix("0755") } }
+        }
+
+        if (linuxAnalyzerDir != null) {
+            for (arch in listOf("linux-x64", "linux-arm64")) {
+                val server = linuxAnalyzerDir.resolve("$arch/emmylua_ls")
+                val pin = server.resolveSibling("analyzer.lock")
+                require(server.isFile && pin.isFile && pin.readText().trim() == file("analyzer.lock").readText().trim()) {
+                    "Missing Linux analyzer or incorrect source revision in ${server.parent}"
+                }
+                from(server) {
+                    into("$pluginDir/server/$arch")
+                    filesMatching("emmylua_ls") { permissions { unix("0755") } }
+                }
+                from(pin) { into("$pluginDir/server/$arch") }
+            }
         }
 
         from("src/main/resources/debugger") {
