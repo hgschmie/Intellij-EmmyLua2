@@ -71,7 +71,6 @@ object DownloadUrls {
     val emmyDebugger = arrayOf(
         "$emmyDebuggerProjectUrl/releases/download/${Versions.emmyDebugger}/darwin-arm64.zip",
         "$emmyDebuggerProjectUrl/releases/download/${Versions.emmyDebugger}/darwin-x64.zip",
-        "$emmyDebuggerProjectUrl/releases/download/${Versions.emmyDebugger}/linux-x64.zip",
         "$emmyDebuggerProjectUrl/releases/download/${Versions.emmyDebugger}/win32-x64.zip",
         "$emmyDebuggerProjectUrl/releases/download/${Versions.emmyDebugger}/win32-x86.zip"
     ).map { applyMirror(it) }.toTypedArray()
@@ -139,9 +138,6 @@ val extractDependencies by tasks.registering(Copy::class) {
     from(zipTree("temp/debugger/darwin-arm64.zip")) {
         into("debugger/mac/arm64")
     }
-    from(zipTree("temp/debugger/linux-x64.zip")) {
-        into("debugger/linux")
-    }
 
     destinationDir = file("temp/extracted")
 }
@@ -170,8 +166,8 @@ val installDependencies by tasks.registering(Copy::class) {
         Triple("temp/extracted/debugger/windows/x64", "emmy_core.dll",  "debugger/emmy/windows/x64"),
         Triple("temp/extracted/debugger/windows/x86", "emmy_core.dll",  "debugger/emmy/windows/x86"),
         // Keep the original x64 path for debugger snippets saved by earlier versions.
-        Triple("temp/extracted/debugger/linux",        "emmy_core.so",   "debugger/emmy/linux"),
-        Triple("temp/extracted/debugger/linux",        "emmy_core.so",   "debugger/emmy/linux/x64"),
+        Triple("native/linux-x64", "emmy_core.so", "debugger/emmy/linux"),
+        Triple("native/linux-x64", "emmy_core.so", "debugger/emmy/linux/x64"),
         Triple("native/linux-arm64", "emmy_core.so", "debugger/emmy/linux/arm64"),
         Triple("temp/extracted/debugger/mac/x64",      "emmy_core.dylib","debugger/emmy/mac/x64"),
         Triple("temp/extracted/debugger/mac/arm64",    "emmy_core.dylib","debugger/emmy/mac/arm64"),
