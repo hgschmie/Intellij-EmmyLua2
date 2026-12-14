@@ -1,3 +1,11 @@
+# Build 224 — December 14 analyzer refresh
+
+The macOS arm64 package bundles analyzer `4eed71eb16c88244358dbf2ba83cf70c81bb6821`
+on upstream main `a8bea03d9`. Upstream now handles dotted configuration keys.
+Union types in hover text may appear in a different order. With
+`strict.tableIndex` enabled, returning an unchecked dictionary lookup can now
+surface a nullable return value even when the dictionary comes from a function call.
+
 # Build 223 — Electric Locomotives diagnostics
 
 The macOS arm64 package bundles analyzer `4917ce6c760a609241131de0a498289f7f75d7ba`.
