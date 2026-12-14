@@ -33,6 +33,11 @@ import kotlin.io.path.pathString
  * Created by tangzx on 2017/1/4.
  */
 object LuaFileUtil {
+    /** Directory name used by the bundled Linux and macOS native tools. */
+    @JvmStatic
+    fun bundledUnixArch(osArch: String): String =
+        if (osArch == "aarch64" || osArch == "arm64") "arm64" else "x64"
+
 
     /**
      * Root of this plugin's installation. The directory name is set by the build, so it must not
