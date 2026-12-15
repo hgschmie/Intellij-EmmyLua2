@@ -8,12 +8,11 @@ import java.io.File
 object EmmyLuaAnalyzerAdaptor {
     private val exe: String
         get() {
-            return if (SystemInfoRt.isWindows) {
-                "win32-x64/emmylua_ls.exe"
-            } else if (SystemInfoRt.isMac) {
-                "darwin-${LuaFileUtil.bundledUnixArch(System.getProperty("os.arch"))}/emmylua_ls"
-            } else {
-                "linux-${LuaFileUtil.bundledUnixArch(System.getProperty("os.arch"))}/emmylua_ls"
+            val arch = LuaFileUtil.bundledArch(System.getProperty("os.arch"))
+            return when {
+                SystemInfoRt.isWindows -> "win32-$arch/emmylua_ls.exe"
+                SystemInfoRt.isMac -> "darwin-$arch/emmylua_ls"
+                else -> "linux-$arch/emmylua_ls"
             }
         }
 

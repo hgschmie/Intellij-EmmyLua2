@@ -289,7 +289,7 @@ public class EmmyDebugSettingsPanel extends SettingsEditor<EmmyDebugConfiguratio
             sb.append("package.cpath = package.cpath .. ';")
                     .append(getDebuggerFolder())
                     .append("/")
-                    .append(LuaFileUtil.bundledUnixArch(System.getProperty("os.arch")))
+                    .append(LuaFileUtil.bundledArch(System.getProperty("os.arch")))
                     .append(SystemInfoRt.isMac ? "/?.dylib'\n" : "/?.so'\n");
         }
         sb.append("local dbg = require('emmy_core')\n");

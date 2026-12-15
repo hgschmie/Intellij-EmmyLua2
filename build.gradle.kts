@@ -60,13 +60,17 @@ object DownloadUrls {
         } else url
     }
 
-    val emmyluaAnalyzer = arrayOf(
-        "$emmyluaAnalyzerProjectUrl/releases/download/${Versions.emmyluaAnalyzer}/emmylua_ls-win32-x64.zip",
-        "$emmyluaAnalyzerProjectUrl/releases/download/${Versions.emmyluaAnalyzer}/emmylua_ls-linux-x64.tar.gz",
-        "$emmyluaAnalyzerProjectUrl/releases/download/${Versions.emmyluaAnalyzer}/emmylua_ls-linux-aarch64-glibc.2.17.tar.gz",
-        "$emmyluaAnalyzerProjectUrl/releases/download/${Versions.emmyluaAnalyzer}/emmylua_ls-darwin-arm64.tar.gz",
-        "$emmyluaAnalyzerProjectUrl/releases/download/${Versions.emmyluaAnalyzer}/emmylua_ls-darwin-x64.tar.gz"
-    ).map { applyMirror(it) }.toTypedArray()
+    val analyzerArchives = mapOf(
+        "win32-x64" to "emmylua_ls-win32-x64.zip",
+        "win32-arm64" to "emmylua_ls-win32-arm64.zip",
+        "linux-x64" to "emmylua_ls-linux-x64.tar.gz",
+        "linux-arm64" to "emmylua_ls-linux-aarch64-glibc.2.17.tar.gz",
+        "darwin-x64" to "emmylua_ls-darwin-x64.tar.gz",
+        "darwin-arm64" to "emmylua_ls-darwin-arm64.tar.gz"
+    )
+    val emmyluaAnalyzer = analyzerArchives.values.map { archive ->
+        applyMirror("$emmyluaAnalyzerProjectUrl/releases/download/${Versions.emmyluaAnalyzer}/$archive")
+    }
 
     val emmyDebugger = arrayOf(
         "$emmyDebuggerProjectUrl/releases/download/${Versions.emmyDebugger}/darwin-arm64.zip",
@@ -109,20 +113,14 @@ val extractDependencies by tasks.registering(Copy::class) {
     duplicatesStrategy = DuplicatesStrategy.WARN
 
     // 解压语言服务器
-    from(zipTree("$analyzerDownloadDir/emmylua_ls-win32-x64.zip")) {
-        into("server/win32-x64")
-    }
-    from(tarTree("$analyzerDownloadDir/emmylua_ls-linux-x64.tar.gz")) {
-        into("server/linux-x64")
-    }
-    from(tarTree("$analyzerDownloadDir/emmylua_ls-linux-aarch64-glibc.2.17.tar.gz")) {
-        into("server/linux-arm64")
-    }
-    from(tarTree("$analyzerDownloadDir/emmylua_ls-darwin-arm64.tar.gz")) {
-        into("server/darwin-arm64")
-    }
-    from(tarTree("$analyzerDownloadDir/emmylua_ls-darwin-x64.tar.gz")) {
-        into("server/darwin-x64")
+    val releasePin = file("gradle/analyzer-pins/${Versions.emmyluaAnalyzer}/analyzer.lock")
+    require(releasePin.isFile) { "Missing source revision for analyzer ${Versions.emmyluaAnalyzer}" }
+    for ((platform, archive) in DownloadUrls.analyzerArchives) {
+        val path = "$analyzerDownloadDir/$archive"
+        from(if (archive.endsWith(".zip")) zipTree(path) else tarTree(path)) {
+            into("server/$platform")
+        }
+        from(releasePin) { into("server/$platform") }
     }
 
     // 解压调试器
@@ -152,7 +150,7 @@ val installDependencies by tasks.registering(Copy::class) {
 
     // 复制语言服务器
     from("temp/extracted/server") {
-        if (localAnalyzerPath != null) exclude("darwin-arm64/emmylua_ls")
+        if (localAnalyzerPath != null) exclude("darwin-arm64/emmylua_ls", "darwin-arm64/analyzer.lock")
         into("server")
     }
     if (localAnalyzerPath != null) {
@@ -304,7 +302,7 @@ tasks {
         val pluginDir = intellijPlatform.projectName.get()
 
         from("src/main/resources/server") {
-            if (linuxAnalyzerDir != null) exclude("linux-x64/emmylua_ls", "linux-arm64/emmylua_ls")
+            if (linuxAnalyzerDir != null) exclude("linux-x64/emmylua_ls", "linux-x64/analyzer.lock", "linux-arm64/emmylua_ls", "linux-arm64/analyzer.lock")
             into("$pluginDir/server")
             filesMatching("**/emmylua_ls") { permissions { unix("0755") } }
         }
