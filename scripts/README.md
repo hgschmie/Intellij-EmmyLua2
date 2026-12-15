@@ -21,7 +21,8 @@ The isolated build home and temporary files are in `<workspace>/dev/build-home`
 and `<workspace>/dev/tmp`; analyzer outputs remain in its own `target/` directory.
 
 The macOS arm64, Linux amd64 and Linux arm64 servers include the workspace patches.
-macOS Intel and Windows use the upstream 0.25.1 release binaries.
+macOS Intel, Windows x64 and Windows ARM64 use the upstream 0.25.1 release binaries.
+Every bundled server has a sibling `analyzer.lock` with its own source commit.
 Analyzer downloads are cached by version to avoid reusing older releases.
 
 This builds a package; it does not install it into an IDE. The Factorio plugin

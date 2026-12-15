@@ -25,7 +25,7 @@ mkdir -p "$CARGO_HOME" "$TMPDIR" "$WORKSPACE/dev/build-home"
 cargo build --locked --release --manifest-path "$ANALYZER/Cargo.toml" -p emmylua_ls
 LINUX_ANALYZERS="$PLUGIN_ROOT/build/linux-analyzers"
 bash "$PLUGIN_ROOT/scripts/build-linux-analyzers.sh" "$ANALYZER" "$LINUX_ANALYZERS"
-export RUNNER_NUMBER=225
+export RUNNER_NUMBER=226
 export GRADLE_USER_HOME="$WORKSPACE/dev/cache/gradle"
 export npm_config_cache="$WORKSPACE/dev/cache/npm"
 export JAVA_HOME="${FMTK_JAVA_HOME:-/Library/Java/JavaVirtualMachines/temurin-25.jdk/Contents/Home}"
@@ -58,8 +58,27 @@ with tempfile.TemporaryDirectory(dir=target.parent) as temporary:
                         descriptors.append(ET.fromstring(jar.read('META-INF/plugin.xml')))
         assert len(descriptors) == 1, 'Expected exactly one plugin descriptor'
         assert descriptors[0].findtext('version') == package_version
+        server_root = "IntelliJ-EmmyLua2/server/"
+        patched = {"darwin-arm64", "linux-arm64", "linux-x64"}
+        stock = {"darwin-x64", "win32-x64", "win32-arm64"}
+        names = [entry.filename for entry in z.infolist() if entry.filename.startswith(server_root) and not entry.is_dir()]
+        expected = set()
+        # The stock release pin tracks the tag that produced the fallback binaries.
+        stock_pin = (plugin / "gradle/analyzer-pins/0.25.1/analyzer.lock").read_bytes()
+        for platform in sorted(patched | stock):
+            prefix = server_root + platform + "/"
+            exe = "emmylua_ls.exe" if platform.startswith("win32-") else "emmylua_ls"
+            expected.update((prefix + exe, prefix + "analyzer.lock"))
+            pin = (plugin / "analyzer.lock").read_bytes() if platform in patched else stock_pin
+            assert z.read(prefix + "analyzer.lock") == pin, platform
+            if exe.endswith(".exe"):
+                pe = z.read(prefix + exe)
+                header = int.from_bytes(pe[0x3c:0x40], "little")
+                machine = {"win32-x64": 0x8664, "win32-arm64": 0xaa64}[platform]
+                assert pe[:2] == b"MZ" and pe[header:header+4] == b"PE\0\0", platform
+                assert int.from_bytes(pe[header+4:header+6], "little") == machine, platform
+        assert len(names) == len(expected) and set(names) == expected, names
         unix_servers = [entry for entry in z.infolist() if entry.filename.endswith('/emmylua_ls')]
-        assert {entry.filename.split('/')[-2] for entry in unix_servers} == {'darwin-arm64', 'darwin-x64', 'linux-x64', 'linux-arm64'}
         for arch in ("linux-x64", "linux-arm64"):
             prefix = f"IntelliJ-EmmyLua2/server/{arch}/"
             built = plugin / "build/linux-analyzers" / arch
