@@ -3,29 +3,18 @@ set -euo pipefail
 PLUGIN_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REPOSITORY_ROOT="$(dirname "$(git -C "$PLUGIN_ROOT" rev-parse --path-format=absolute --git-common-dir)")"
 WORKSPACE="$(cd "$REPOSITORY_ROOT/../.." && pwd)"
-ANALYZER="${FMTK_ANALYZER_PATH:-$WORKSPACE/upstream/emmylua-analyzer-rust/build/checkouts/intellij-work}"
 if [ "$(uname -s)-$(uname -m)" != Darwin-arm64 ]; then
-  echo 'Run this packager on macOS arm64 with Docker for the Linux builds.' >&2
-  exit 1
-fi
-if [ "$(git -C "$ANALYZER" rev-parse HEAD)" != "$(cat "$PLUGIN_ROOT/analyzer.lock")" ]; then
-  echo 'Analyzer revision differs from analyzer.lock; review the pin before building.' >&2
-  exit 1
-fi
-if ! git -C "$ANALYZER" diff --quiet HEAD --; then
-  echo 'Analyzer has tracked changes; commit and review its pin before building.' >&2
+  echo 'Run this packager on macOS arm64 to verify the native server.' >&2
   exit 1
 fi
 mkdir -p "$PLUGIN_ROOT/build/logs"
 exec > >(tee "$PLUGIN_ROOT/build/logs/build-module-patch-$(date +%Y%m%d-%H%M%S)-$$.log") 2>&1
-export CARGO_HOME="${CARGO_HOME:-$WORKSPACE/dev/cache/cargo}"
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$ANALYZER/target}"
 export TMPDIR="$WORKSPACE/dev/tmp"
-mkdir -p "$CARGO_HOME" "$TMPDIR" "$WORKSPACE/dev/build-home"
-cargo build --locked --release --manifest-path "$ANALYZER/Cargo.toml" -p emmylua_ls
-LINUX_ANALYZERS="$PLUGIN_ROOT/build/linux-analyzers"
-bash "$PLUGIN_ROOT/scripts/build-linux-analyzers.sh" "$ANALYZER" "$LINUX_ANALYZERS"
-export RUNNER_NUMBER=226
+mkdir -p "$TMPDIR" "$WORKSPACE/dev/build-home"
+# Supply the six staged, pinned server builds, or reuse the verified release inputs.
+export PATCHED_ANALYZER_DIR="${PATCHED_ANALYZER_DIR:-$PLUGIN_ROOT/build/patched-analyzers}"
+binary="$PATCHED_ANALYZER_DIR/darwin-arm64/emmylua_ls"
+export RUNNER_NUMBER=228
 export GRADLE_USER_HOME="$WORKSPACE/dev/cache/gradle"
 export npm_config_cache="$WORKSPACE/dev/cache/npm"
 export JAVA_HOME="${FMTK_JAVA_HOME:-/Library/Java/JavaVirtualMachines/temurin-25.jdk/Contents/Home}"
@@ -34,9 +23,9 @@ cd "$PLUGIN_ROOT"
 bash gradlew --no-daemon --no-configuration-cache -I scripts/routing-test.init.gradle \
   "-PlocalPlatformPath=${FMTK_IDEA_PATH:-/Users/henning/Applications/IntelliJ IDEA.app}" \
   "-PlocalLsp4ijPath=$WORKSPACE/dev/plugins/lsp4ij" \
-  "-PlinuxAnalyzerDir=$LINUX_ANALYZERS" \
-  "-PlocalAnalyzerPath=$CARGO_TARGET_DIR/release/emmylua_ls" buildPlugin
-python3 - "$PLUGIN_ROOT" "$WORKSPACE" "$CARGO_TARGET_DIR/release/emmylua_ls" <<'PY'
+  "-PpatchedAnalyzerDir=$PATCHED_ANALYZER_DIR" \
+  "-PlocalAnalyzerPath=$binary" buildPlugin
+python3 - "$PLUGIN_ROOT" "$WORKSPACE" "$binary" <<'PY'
 from pathlib import Path
 import hashlib, io, os, shutil, subprocess, sys, tempfile, zipfile
 import xml.etree.ElementTree as ET
@@ -59,18 +48,16 @@ with tempfile.TemporaryDirectory(dir=target.parent) as temporary:
         assert len(descriptors) == 1, 'Expected exactly one plugin descriptor'
         assert descriptors[0].findtext('version') == package_version
         server_root = "IntelliJ-EmmyLua2/server/"
-        patched = {"darwin-arm64", "linux-arm64", "linux-x64"}
-        stock = {"darwin-x64", "win32-x64", "win32-arm64"}
+        platforms = {"darwin-arm64", "darwin-x64", "linux-arm64", "linux-x64", "win32-x64", "win32-arm64"}
         names = [entry.filename for entry in z.infolist() if entry.filename.startswith(server_root) and not entry.is_dir()]
         expected = set()
-        # The stock release pin tracks the tag that produced the fallback binaries.
-        stock_pin = (plugin / "gradle/analyzer-pins/0.25.1/analyzer.lock").read_bytes()
-        for platform in sorted(patched | stock):
+        for platform in sorted(platforms):
             prefix = server_root + platform + "/"
             exe = "emmylua_ls.exe" if platform.startswith("win32-") else "emmylua_ls"
             expected.update((prefix + exe, prefix + "analyzer.lock"))
-            pin = (plugin / "analyzer.lock").read_bytes() if platform in patched else stock_pin
+            pin = (plugin / "analyzer.lock").read_bytes()
             assert z.read(prefix + "analyzer.lock") == pin, platform
+            assert z.read(prefix + exe) == (Path(os.environ["PATCHED_ANALYZER_DIR"]) / platform / exe).read_bytes(), platform
             if exe.endswith(".exe"):
                 pe = z.read(prefix + exe)
                 header = int.from_bytes(pe[0x3c:0x40], "little")
@@ -79,11 +66,9 @@ with tempfile.TemporaryDirectory(dir=target.parent) as temporary:
                 assert int.from_bytes(pe[header+4:header+6], "little") == machine, platform
         assert len(names) == len(expected) and set(names) == expected, names
         unix_servers = [entry for entry in z.infolist() if entry.filename.endswith('/emmylua_ls')]
-        for arch in ("linux-x64", "linux-arm64"):
-            prefix = f"IntelliJ-EmmyLua2/server/{arch}/"
-            built = plugin / "build/linux-analyzers" / arch
-            assert z.read(prefix + "emmylua_ls") == (built / "emmylua_ls").read_bytes()
-            assert z.read(prefix + "analyzer.lock") == (plugin / "analyzer.lock").read_bytes()
+        for arch in ("x64", "arm64"):
+            dll = f"IntelliJ-EmmyLua2/debugger/emmy/windows/{arch}/emmy_core.dll"
+            assert z.read(dll) == (plugin / f"native/windows-{arch}/emmy_core.dll").read_bytes()
         for entry in unix_servers:
             mode = (entry.external_attr >> 16) & 0o777
             assert mode == 0o755, f'{entry.filename}: expected archive mode 0755, got {mode:04o}'

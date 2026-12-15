@@ -5,10 +5,7 @@ The expected layout is `<workspace>/upstream/Intellij-EmmyLua2` beside
 `<workspace>/upstream/emmylua-analyzer-rust`, with shared build caches and the
 LSP4IJ dependency beneath `<workspace>/dev` (`cache/` and `plugins/lsp4ij`).
 
-`analyzer.lock` pins the analyzer revision. The packager builds the macOS arm64 server locally
-and the two Linux servers in Docker (linux/amd64 and linux/arm64). Docker must support
-both architectures. Linux build inputs and Cargo outputs are cached under
-`build/linux-analyzers/cache`. Gradle assembles the three pinned servers into a single ZIP.
+`analyzer.lock` pins the analyzer revision. The packager takes the six staged servers described below.
 It verifies the plugin version, embedded pin, and native server hash, then
 replaces the generated verification copy at
 `build/prepared/IntelliJ-EmmyLua2` in this repository.
@@ -20,8 +17,13 @@ It records the test project's original and replacement PIDs in
 The isolated build home and temporary files are in `<workspace>/dev/build-home`
 and `<workspace>/dev/tmp`; analyzer outputs remain in its own `target/` directory.
 
-The macOS arm64, Linux amd64 and Linux arm64 servers include the workspace patches.
-macOS Intel, Windows x64 and Windows ARM64 use the upstream 0.25.1 release binaries.
+Stage the six patched servers under `build/patched-analyzers/<platform>/`, or set
+`PATCHED_ANALYZER_DIR` to the extracted `IntelliJ-EmmyLua2/server` directory
+of a release with the same analyzer pin. Use `darwin-{arm64,x64}`,
+`linux-{arm64,x64}` and `win32-{arm64,x64}`. Each directory contains the target
+executable and its source revision in `analyzer.lock`. For a new pin, build
+`emmylua_ls` from the pinned checkout with Cargo for macOS, the existing Linux
+build script for Linux, and cargo-xwin for the two Windows MSVC targets.
 Every bundled server has a sibling `analyzer.lock` with its own source commit.
 Analyzer downloads are cached by version to avoid reusing older releases.
 

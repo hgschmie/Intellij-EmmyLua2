@@ -44,6 +44,15 @@ private val runnerNumber = System.getenv("RUNNER_NUMBER") ?: "185"
 
 val localAnalyzerPath = providers.gradleProperty("localAnalyzerPath").orNull
 val linuxAnalyzerDir = providers.gradleProperty("linuxAnalyzerDir").orNull?.let { file(it) }
+val patchedAnalyzerDir = providers.gradleProperty("patchedAnalyzerDir").orNull?.let { file(it) }
+val serverDir = patchedAnalyzerDir ?: linuxAnalyzerDir
+val serverPlatforms = when {
+    patchedAnalyzerDir != null -> listOf("darwin-arm64", "darwin-x64", "linux-arm64", "linux-x64", "win32-arm64", "win32-x64")
+    linuxAnalyzerDir != null -> listOf("linux-x64", "linux-arm64")
+    else -> emptyList()
+}
+fun serverName(platform: String) = if (platform.startsWith("win32-")) "emmylua_ls.exe" else "emmylua_ls"
+
 val analyzerVersion = if (localAnalyzerPath == null) Versions.emmyluaAnalyzer else Versions.patchedAnalyzer
 version = "${analyzerVersion}-${runnerNumber}"
 
@@ -161,7 +170,8 @@ val installDependencies by tasks.registering(Copy::class) {
 
     // 复制调试器核心文件
     listOf(
-        Triple("temp/extracted/debugger/windows/x64", "emmy_core.dll",  "debugger/emmy/windows/x64"),
+        Triple("native/windows-x64", "emmy_core.dll", "debugger/emmy/windows/x64"),
+        Triple("native/windows-arm64", "emmy_core.dll", "debugger/emmy/windows/arm64"),
         Triple("temp/extracted/debugger/windows/x86", "emmy_core.dll",  "debugger/emmy/windows/x86"),
         // Keep the original x64 path for debugger snippets saved by earlier versions.
         Triple("native/linux-x64", "emmy_core.so", "debugger/emmy/linux"),
@@ -302,17 +312,17 @@ tasks {
         val pluginDir = intellijPlatform.projectName.get()
 
         from("src/main/resources/server") {
-            if (linuxAnalyzerDir != null) exclude("linux-x64/emmylua_ls", "linux-x64/analyzer.lock", "linux-arm64/emmylua_ls", "linux-arm64/analyzer.lock")
+            for (platform in serverPlatforms) exclude("$platform/${serverName(platform)}", "$platform/analyzer.lock")
             into("$pluginDir/server")
             filesMatching("**/emmylua_ls") { permissions { unix("0755") } }
         }
 
-        if (linuxAnalyzerDir != null) {
-            for (arch in listOf("linux-x64", "linux-arm64")) {
-                val server = linuxAnalyzerDir.resolve("$arch/emmylua_ls")
+        if (serverDir != null) {
+            for (arch in serverPlatforms) {
+                val server = serverDir.resolve("$arch/${serverName(arch)}")
                 val pin = server.resolveSibling("analyzer.lock")
                 require(server.isFile && pin.isFile && pin.readText().trim() == file("analyzer.lock").readText().trim()) {
-                    "Missing Linux analyzer or incorrect source revision in ${server.parent}"
+                    "Missing analyzer or incorrect source revision in ${server.parent}"
                 }
                 from(server) {
                     into("$pluginDir/server/$arch")
