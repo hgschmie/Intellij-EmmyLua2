@@ -1,3 +1,40 @@
+# Build 233 — December 21 analyzer fixes
+
+All six platforms use analyzer `db91817e4314bb9f80734e97f64240a82d4c99da`.
+The analyzer recognizes bounded array field reads and writes below table
+entries yielded by pairs. It resolves operators on intersection types,
+keeps loop variables within the loop body, and preserves field and
+accumulator types across branches and inside table constructors.
+
+# Build 232 — December 21 analyzer fixes
+
+All six platforms use analyzer `517b413d33ab1130c5c4b4c039f80b41212fd4ed`.
+Assigning a discarded return value to `_` no longer triggers a type mismatch.
+The analyzer also keeps function signatures when a mod copies a method to a
+different field and ignores later field assignments when typing earlier reads.
+
+# Build 231 — December 20 analyzer fixes
+
+All six platforms use analyzer `b7d4fdb09b1a9593e4e9dc7ce7b0b9c3a6a60459`.
+The analyzer preserves return types for compatible arguments and infers
+iterator types after guards. It also tracks booleans across branches and
+uninitialized locals in loops. The optional `unknown-variable-type` warning
+uses these inferred types without a configuration change.
+
+# Build 230 — December 20 analyzer refresh
+
+All six platforms use analyzer `56cf546acc9a5dc8554fcceb2377e1ed907d7cae`
+based on upstream `c6a64b6da`. Add `unknown-variable-type` to
+`diagnostics.enables` to warn on the first unsuppressed read of each local
+or loop variable whose type is exactly `unknown`. The warning is off by default.
+
+# Build 229 — December 20 analyzer fixes
+
+All six platforms use analyzer `205e6df50a6155433190e29949f45bd041e35d98`.
+Integer counters updated in loops retain their type in callback results and
+array constructors. When a table literal matches one union alternative by its
+required string or integer tags, the diagnostic points to the invalid value.
+
 # Build 224 — December 14 analyzer refresh
 
 The macOS arm64 package bundles analyzer `4eed71eb16c88244358dbf2ba83cf70c81bb6821`
