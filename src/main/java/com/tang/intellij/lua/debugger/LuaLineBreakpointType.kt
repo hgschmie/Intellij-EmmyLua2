@@ -35,6 +35,8 @@ class LuaLineBreakpointType : XLineBreakpointTypeBase(ID, NAME, LuaDebuggerEdito
 
     override fun canPutAt(file: VirtualFile, line: Int, project: Project): Boolean {
         if (file.fileType !== LuaFileType.INSTANCE) return false
+        val filter = LuaLineBreakpointFilter.EP_NAME.findFirstSafe { it.suppressesLineBreakpoints(project, file) }
+        if (filter != null) return false
 
         val psiFile = PsiManager.getInstance(project).findFile(file) ?: return false
         val doc = FileDocumentManager.getInstance().getDocument(file) ?: return false
