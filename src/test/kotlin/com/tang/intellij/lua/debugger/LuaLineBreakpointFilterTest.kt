@@ -1,9 +1,13 @@
 package com.tang.intellij.lua.debugger
 
+import com.intellij.openapi.application.runWriteAction
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.LoggedErrorProcessor
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.xdebugger.XDebuggerManager
+import com.intellij.xdebugger.breakpoints.XBreakpointType
+import org.junit.Assert.assertThrows as assertJUnitThrows
 
 class LuaLineBreakpointFilterTest : BasePlatformTestCase() {
     fun testOnlyClaimedFilesLoseEmmyLuaPlacement() {
@@ -23,6 +27,25 @@ class LuaLineBreakpointFilterTest : BasePlatformTestCase() {
 
         enabled = false
         assertTrue(type.canPutAt(owned, 0, project))
+    }
+
+    fun testExistingBreakpointSurvivesSuppressionAndCanBeRemoved() {
+        val file = myFixture.addFileToProject("control.lua", "local x = 1").virtualFile
+        val type = XBreakpointType.EXTENSION_POINT_NAME.findExtensionOrFail(LuaLineBreakpointType::class.java)
+        val manager = XDebuggerManager.getInstance(project).breakpointManager
+        val breakpoint = runWriteAction {
+            manager.addLineBreakpoint(type, file.url, 0, type.createBreakpointProperties(file, 0))
+        }
+        try {
+            val filter = LuaLineBreakpointFilter { _, _ -> true }
+            ExtensionTestUtil.maskExtensions(LuaLineBreakpointFilter.EP_NAME, listOf(filter), testRootDisposable)
+            assertFalse(type.canPutAt(file, 0, project))
+            assertTrue(breakpoint.isEnabled)
+            assertTrue(breakpoint in manager.getBreakpoints(type))
+        } finally {
+            runWriteAction { manager.removeBreakpoint(breakpoint) }
+        }
+        assertFalse(breakpoint in manager.getBreakpoints(type))
     }
 
     fun testBrokenFilterDoesNotBlockOtherFiltersOrOrdinaryPlacement() {
@@ -51,7 +74,7 @@ class LuaLineBreakpointFilterTest : BasePlatformTestCase() {
         val file = myFixture.addFileToProject("control.lua", "local x = 1").virtualFile
         val filter = LuaLineBreakpointFilter { _, _ -> throw ProcessCanceledException() }
         ExtensionTestUtil.maskExtensions(LuaLineBreakpointFilter.EP_NAME, listOf(filter), testRootDisposable)
-        org.junit.Assert.assertThrows(ProcessCanceledException::class.java) {
+        assertJUnitThrows(ProcessCanceledException::class.java) {
             LuaLineBreakpointType().canPutAt(file, 0, project)
         }
     }

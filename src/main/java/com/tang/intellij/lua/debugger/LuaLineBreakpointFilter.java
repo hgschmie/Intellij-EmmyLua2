@@ -8,6 +8,11 @@ import org.jetbrains.annotations.NotNull;
 /**
  * Lets integrations with their own debugger suppress new EmmyLua line breakpoints in a file.
  * Existing breakpoints remain unchanged. Any filter can veto placement, regardless of order.
+ * <pre>{@code
+ * <extensions defaultExtensionNs="com.cppcxy.Intellij-EmmyLua">
+ *     <lineBreakpointFilter implementation="com.example.HostBreakpointFilter"/>
+ * </extensions>
+ * }</pre>
  */
 @FunctionalInterface
 public interface LuaLineBreakpointFilter {
@@ -16,8 +21,8 @@ public interface LuaLineBreakpointFilter {
             ExtensionPointName.create("com.cppcxy.Intellij-EmmyLua.lineBreakpointFilter");
 
     /**
-     * Checks whether this integration handles line breakpoints in the file.
-     * The check must be fast, thread-safe and free of I/O on UI and background threads, including during indexing.
+     * Checks a file repeatedly during editor updates, on any thread and during indexing.
+     * Implementations must be fast and thread-safe and must avoid I/O and index lookups.
      * The platform logs filter failures and continues with the other filters, but propagates cancellation.
      *
      * @return true to suppress EmmyLua line breakpoints in this file, or false to abstain
