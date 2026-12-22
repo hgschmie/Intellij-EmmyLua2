@@ -1,3 +1,9 @@
+# Build 234 — December 21 breakpoint placement
+
+Host debuggers can suppress standalone EmmyLua line breakpoint placement
+in files they handle. Existing breakpoints remain unchanged. All six
+analyzer binaries and the debugger files are identical to build 233.
+
 # Build 233 — December 21 analyzer fixes
 
 All six platforms use analyzer `db91817e4314bb9f80734e97f64240a82d4c99da`.
