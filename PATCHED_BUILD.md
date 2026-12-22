@@ -1,3 +1,10 @@
+# Build 237 — December 21 array bounds in numeric loops
+
+All six platforms use analyzer `f84564ec85eb4f687c6b3f8eacd8df99409889b5`.
+When a loop reads a dense array and uses the result as a key in a separate
+table, a type annotation on the output now preserves the bounds check.
+Aliasing or replacing the output still prevents this inference.
+
 # Build 236 — December 21 analyzer fixes
 
 All six platforms use analyzer `01c92eace84c2a576bfb5aaa2b3b76e08ed05c63`.

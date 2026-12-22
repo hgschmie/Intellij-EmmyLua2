@@ -14,7 +14,7 @@ mkdir -p "$TMPDIR" "$WORKSPACE/dev/build-home"
 # Supply the six staged, pinned server builds, or reuse the verified release inputs.
 export PATCHED_ANALYZER_DIR="${PATCHED_ANALYZER_DIR:-$PLUGIN_ROOT/build/patched-analyzers}"
 binary="$PATCHED_ANALYZER_DIR/darwin-arm64/emmylua_ls"
-export RUNNER_NUMBER=236
+export RUNNER_NUMBER=237
 export GRADLE_USER_HOME="$WORKSPACE/dev/cache/gradle"
 export npm_config_cache="$WORKSPACE/dev/cache/npm"
 export JAVA_HOME="${FMTK_JAVA_HOME:-/Library/Java/JavaVirtualMachines/temurin-25.jdk/Contents/Home}"
