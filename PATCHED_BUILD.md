@@ -1,3 +1,18 @@
+# Build 236 — December 21 analyzer fixes
+
+All six platforms use analyzer `01c92eace84c2a576bfb5aaa2b3b76e08ed05c63`.
+Calls retain their result when a computed integer satisfies a numeric enum
+or a supplied direction matches an optional enum field. Numeric class indices
+retain their declared value type, including on subsequent field writes.
+Resetting an annotated dictionary to `{}` preserves its key and value types.
+
+# Build 235 — December 21 nested partial updates
+
+All six platforms use analyzer `d3db393c6c1ed52df8dc1a9e827c3cf5a4eea817`.
+The analyzer resolves indexed fields in generic, union and array types so
+partial updates can inherit required fields from the original record.
+Ordinary record constructors still require those fields.
+
 # Build 234 — December 21 breakpoint placement
 
 Host debuggers can suppress standalone EmmyLua line breakpoint placement
