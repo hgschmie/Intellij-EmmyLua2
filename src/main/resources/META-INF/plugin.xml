@@ -38,6 +38,7 @@
     <extensionPoints>
         <extensionPoint name="serverProvider" interface="com.cppcxy.ide.lsp.EmmyLuaServerProvider" dynamic="true"/>
         <extensionPoint name="languageLevelProvider" interface="com.tang.intellij.lua.lang.LuaLanguageLevelProvider" dynamic="true"/>
+        <extensionPoint name="lineBreakpointFilter" interface="com.tang.intellij.lua.debugger.LuaLineBreakpointFilter" dynamic="true"/>
     </extensionPoints>
     <extensions defaultExtensionNs="com.intellij">
         <fileType name="lua"
