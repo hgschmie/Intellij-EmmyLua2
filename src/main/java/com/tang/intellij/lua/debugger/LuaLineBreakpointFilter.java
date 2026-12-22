@@ -5,7 +5,10 @@ import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vfs.VirtualFile;
 import org.jetbrains.annotations.NotNull;
 
-/** Lets integrations with their own debugger suppress EmmyLua line breakpoint placement for a file. */
+/**
+ * Lets integrations with their own debugger suppress new EmmyLua line breakpoints in a file.
+ * Existing breakpoints remain unchanged. Any filter can veto placement, regardless of order.
+ */
 @FunctionalInterface
 public interface LuaLineBreakpointFilter {
     /** The plugin ID qualifies the lineBreakpointFilter extension declared in plugin.xml. */
@@ -14,9 +17,10 @@ public interface LuaLineBreakpointFilter {
 
     /**
      * Checks whether this integration handles line breakpoints in the file.
-     * Any filter can veto placement. Filters must not depend on invocation order or perform I/O during editor updates.
+     * The check must be fast, thread-safe and free of I/O on UI and background threads, including during indexing.
+     * The platform logs filter failures and continues with the other filters, but propagates cancellation.
      *
      * @return true to suppress EmmyLua line breakpoints in this file, or false to abstain
      */
-    boolean suppressesBreakpoint(@NotNull Project project, @NotNull VirtualFile file);
+    boolean suppressesLineBreakpoints(@NotNull Project project, @NotNull VirtualFile file);
 }

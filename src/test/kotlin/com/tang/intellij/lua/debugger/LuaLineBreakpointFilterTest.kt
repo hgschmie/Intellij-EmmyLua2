@@ -28,15 +28,23 @@ class LuaLineBreakpointFilterTest : BasePlatformTestCase() {
     fun testBrokenFilterDoesNotBlockOtherFiltersOrOrdinaryPlacement() {
         val file = myFixture.addFileToProject("control.lua", "local x = 1").virtualFile
         val type = LuaLineBreakpointType()
+        val failure = IllegalStateException("broken filter")
         var claimed = false
         val filters = listOf(
-            LuaLineBreakpointFilter { _, _ -> error("broken filter") },
+            LuaLineBreakpointFilter { _, _ -> throw failure },
             LuaLineBreakpointFilter { _, _ -> claimed }
         )
         ExtensionTestUtil.maskExtensions(LuaLineBreakpointFilter.EP_NAME, filters, testRootDisposable)
-        LoggedErrorProcessor.executeAndReturnLoggedError { assertTrue(type.canPutAt(file, 0, project)) }
+        fun checkPlacement(expected: Boolean) {
+            val logged = LoggedErrorProcessor.executeAndReturnLoggedError {
+                assertEquals(expected, type.canPutAt(file, 0, project))
+            }
+            assertTrue(generateSequence(logged) { it.cause }.any { it === failure })
+        }
+
+        checkPlacement(true)
         claimed = true
-        LoggedErrorProcessor.executeAndReturnLoggedError { assertFalse(type.canPutAt(file, 0, project)) }
+        checkPlacement(false)
     }
 
     fun testFilterCancellationPropagates() {
