@@ -1,3 +1,24 @@
+# Build 240 — December 26 numeric loop updates
+
+All six platforms use analyzer `662c4ddb76d5efa52ee08fad019b58bbf81dc1e5`.
+UP-061 now follows numeric updates such as `margin = math.max(margin, distance)`
+across loop iterations. A filter table can use the result without an extra
+type annotation. Incompatible string values still produce a warning.
+
+# Build 239 — December 25 local aliases after writes
+
+All six platforms use analyzer `1bb61083685ada7ccbfc79498bfd2dc1c9548ad7`.
+The analyzer stops suggesting a saved field value after an assignment to
+its receiver or a field on that receiver. A fresh read can return a different
+value when a property depends on another field.
+
+# Build 238 — December 25 imported iterators and optional field casts
+
+All six platforms use analyzer `0007994e157cd426f86e4eb5c5159f37a67f65e0`.
+Loops over imported tables resolve keys and values in the defining file.
+A field widened with `---@cast obj.field +?` keeps its nil alternative until
+a guard narrows it, including on a generic class.
+
 # Build 237 — December 21 array bounds in numeric loops
 
 All six platforms use analyzer `f84564ec85eb4f687c6b3f8eacd8df99409889b5`.
