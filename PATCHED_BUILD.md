@@ -1,3 +1,24 @@
+# Build 245 — December 29 enum table iteration
+
+All six platforms use analyzer `cdd26a11ce487df9e05b306c99412351a02174d2`.
+Iterating a stable enum table with `pairs` now preserves its literal keys
+and values, including enums imported from another module.
+
+# Build 244 — December 29 event filter arguments
+
+All six platforms use analyzer `1d9147f648962e17facd4e392676440df7edcac9`.
+Event registration now accepts named tables of valid filters, including
+filters whose allowed fields depend on the value of `filter`. Invalid
+fields and conflicting writes still produce diagnostics.
+
+# Build 243 — December 28 record iteration and module returns
+
+All six platforms use analyzer `50e77c09d1f6632373afa02f30a06fdae68d4f8f`.
+Standard `pairs` can infer named record fields, and imports combine reachable
+return values, including optional exports. This build also improves inference
+for constrained calls, dictionary fallbacks, array elements and nested
+record arguments passed to library declarations.
+
 # Build 242 — December 28 optional dictionary lookups
 
 All six platforms use analyzer `fd1cef7ec7b94a4e91f92e5ffe9198402720bf30`.
