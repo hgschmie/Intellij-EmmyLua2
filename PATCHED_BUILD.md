@@ -1,3 +1,18 @@
+# Build 242 — December 28 optional dictionary lookups
+
+All six platforms use analyzer `fd1cef7ec7b94a4e91f92e5ffe9198402720bf30`.
+The analyzer now accepts nil keys when reading typed dictionaries and
+still checks the other possible keys. Reading a dictionary entry to set
+one of its fields follows the same rule. Direct writes retain their
+existing checks.
+
+# Build 241 — December 28 enum lookups and dictionary writes
+
+All six platforms use analyzer `893d2139fe8b9d3e00a3507bcbc8cdfc67de850c`.
+A union of named members of the same enum is valid as a key for that enum.
+When a dictionary rejects a possible key, the diagnostic points to the key.
+The checker still validates the assigned value against the matching entries.
+
 # Build 240 — December 26 numeric loop updates
 
 All six platforms use analyzer `662c4ddb76d5efa52ee08fad019b58bbf81dc1e5`.
